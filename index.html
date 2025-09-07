@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>A Saga da Coroa Fragmentada</title>
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=MedievalSharp&family=Cinzel:wght@400;700&display=swap" rel="stylesheet">
+    
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+
+    <style>
+        :root {
+            --primary-bg: #1a1a2e;
+            --secondary-bg: #16213e;
+            --accent-color: #e94560;
+            --text-color: #dcdcdc;
+            --highlight-color: #0f3460;
+            --disabled-color: #555;
+            --success-color: #27ae60;
+            --gold-color: #ffeb3b;
+        }
+
+        body {
+            background: var(--primary-bg);
+            color: var(--text-color);
+            font-family: 'Cinzel', serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+            box-sizing: border-box;
+            overflow-x: hidden;
+        }
+
+        .game-container {
+            width: 100%;
+            max-width: 900px;
+            background: var(--secondary-bg);
+            border-radius: 20px;
+            border: 3px solid var(--highlight-color);
+            box-shadow: 0 0 40px rgba(15, 52, 96, 0.7);
+            padding: 30px 40px;
+            text-align: center;
+            animation: fadeIn 1.5s ease-in-out;
+            transition: all 0.5s ease;
+        }
+
+        /* --- TELA DE CRIAÇÃO --- */
+        #start-screen h1 {
+            font-family: 'MedievalSharp', cursive;
+            font-size: clamp(2.5em, 6vw, 3.5em);
+            color: var(--accent-color);
+            text-shadow: 0 0 15px var(--accent-color);
+        }
+        #player-name-input {
+            font-family: 'Cinzel', serif;
+            font-size: 1.2em; padding: 10px; margin: 10px 0 25px 0;
+            width: 80%; max-width: 400px; background: rgba(255, 255, 255, 0.1);
+            border: 2px solid var(--highlight-color); border-radius: 8px;
+            color: var(--text-color); text-align: center;
+        }
+        .class-selection-container { display: flex; justify-content: center; gap: 20px; flex-wrap: wrap; margin: 20px 0; }
+        .class-card {
+            background: var(--highlight-color); border: 3px solid #4a90e2; border-radius: 10px;
+            padding: 20px; width: 180px; cursor: pointer; transition: all 0.3s ease;
+        }
+        .class-card:hover { transform: translateY(-10px); border-color: var(--accent-color); }
+        .class-card.selected { border-color: var(--accent-color); box-shadow: 0 0 20px var(--accent-color); transform: scale(1.05); }
+        .class-card i { font-size: 3em; margin-bottom: 10px; }
+        .class-card h3 { margin: 10px 0 5px 0; font-size: 1.3em; }
+        .class-card p { font-size: 0.9em; line-height: 1.4; color: #aaa; }
+        #start-button {
+            background: var(--accent-color); color: white; padding: 15px 30px; font-size: 1.3em;
+            border: none; border-radius: 8px; cursor: pointer; transition: all 0.3s ease; margin-top: 20px;
+        }
+        #start-button:disabled { background: var(--disabled-color); cursor: not-allowed; }
+        #start-button:not(:disabled):hover { transform: scale(1.05); box-shadow: 0 0 20px var(--accent-color); }
+
+        /* --- TELA DO JOGO --- */
+        #game-screen { display: none; }
+        #scene-icon {
+            font-size: clamp(4em, 10vw, 6em); color: var(--accent-color);
+            text-shadow: 0 0 20px var(--accent-color); margin-bottom: 20px;
+            transition: transform 0.5s ease, color 0.5s ease;
+        }
+        #inventory-container {
+            margin-bottom: 20px; min-height: 40px; background: rgba(0,0,0,0.2);
+            padding: 10px; border-radius: 8px; text-align: left;
+        }
+        .inventory-item {
+            display: inline-flex; align-items: center; background: var(--highlight-color);
+            padding: 5px 10px; border-radius: 15px; margin: 2px; font-size: 0.9em;
+        }
+        .inventory-item i { margin-right: 8px; color: #4a90e2; }
+        #story-text {
+            font-size: 1.2em; line-height: 1.7; margin-bottom: 30px; min-height: 150px;
+            text-align: justify; font-family: 'Times New Roman', Times, serif;
+        }
+        .ending-text {
+            font-family: 'MedievalSharp', cursive;
+            font-weight: bold; font-size: 2em; color: var(--gold-color);
+            text-align: center; text-shadow: 0 0 10px var(--gold-color);
+        }
+        .ending-text.failure { color: var(--accent-color); text-shadow: 0 0 10px var(--accent-color); }
+        .highlight { color: var(--accent-color); font-weight: bold; }
+        #choices { display: grid; grid-template-columns: 1fr; gap: 15px; }
+        @media (min-width: 600px) { #choices { grid-template-columns: 1fr 1fr; } }
+
+        .choice-btn {
+            background: var(--highlight-color); color: var(--text-color); border: 1px solid #4a90e2;
+            padding: 15px 20px; font-family: 'Cinzel', serif; font-size: 1.1em;
+            cursor: pointer; border-radius: 8px; transition: all 0.3s ease; display: flex;
+            align-items: center; text-align: left; box-shadow: 0 4px 10px rgba(0, 0, 0, 0.4);
+        }
+        .choice-btn:not(:disabled):hover { border-color: var(--accent-color); transform: translateX(10px); }
+        .choice-btn:disabled { background: var(--disabled-color); color: #999; cursor: not-allowed; opacity: 0.7; }
+        .choice-btn i { margin-right: 15px; font-size: 1.4em; width: 30px; text-align: center; }
+        .class-choice-guerreiro { border-left: 5px solid #c0392b; }
+        .class-choice-mago { border-left: 5px solid #2980b9; }
+        .class-choice-ladino { border-left: 5px solid #27ae60; }
+        
+        /* --- OPÇÕES DE FINAL DE JOGO --- */
+        #end-game-options {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            gap: 15px;
+            margin-top: 30px;
+            animation: fadeIn 1s;
+        }
+        .end-game-btn {
+            background: var(--highlight-color); color: var(--text-color); padding: 15px 30px;
+            font-size: 1.1em; border: 1px solid #4a90e2; border-radius: 8px;
+            cursor: pointer; transition: all 0.3s ease; width: 250px;
+        }
+        .end-game-btn:hover { border-color: var(--gold-color); color: var(--gold-color); }
+        #save-btn { background-color: var(--success-color); border-color: var(--success-color); }
+        #share-btn { background-color: #3498db; border-color: #3498db;}
+        #restart-btn { background-color: var(--accent-color); border-color: var(--accent-color);}
+    </style>
+</head>
+<body>
+
+    <div class="game-container">
+        <div id="start-screen">
+            <h1>A Saga da Coroa Fragmentada</h1>
+            <p>Forje sua lenda, herói. Diga-nos seu nome:</p>
+            <input type="text" id="player-name-input" placeholder="Digite seu nome aqui" maxlength="20">
+            <p>Agora, escolha seu caminho:</p>
+            <div class="class-selection-container">
+                <div class="class-card" id="guerreiro" onclick="selectClass('guerreiro')">
+                    <i class="fas fa-khanda"></i><h3>Guerreiro</h3><p>Mestre da força e da coragem inabalável.</p>
+                </div>
+                <div class="class-card" id="mago" onclick="selectClass('mago')">
+                    <i class="fas fa-book-sparkles"></i><h3>Mago</h3><p>Estudioso das artes arcanas e da sabedoria.</p>
+                </div>
+                <div class="class-card" id="ladino" onclick="selectClass('ladino')">
+                    <i class="fas fa-mask"></i><h3>Ladino</h3><p>Especialista em furtividade, agilidade e truques.</p>
+                </div>
+            </div>
+            <button id="start-button" onclick="startGame()" disabled>Iniciar Aventura</button>
+        </div>
+
+        <div id="game-screen">
+            <div id="scene-icon"><i class="fas fa-dungeon"></i></div>
+            <div id="inventory-container">
+                <strong>Inventário:</strong> <span id="inventory-display">Vazio</span>
+            </div>
+            <div id="story-text"></div>
+            <div id="choices"></div>
+            <div id="end-game-options">
+                <button id="save-btn" class="end-game-btn" onclick="generateResultImage()"><i class="fas fa-download"></i> Salvar Resultado</button>
+                <button id="share-btn" class="end-game-btn" onclick="shareResult()"><i class="fas fa-share-alt"></i> Compartilhar</button>
+                <button id="restart-btn" class="end-game-btn" onclick="window.location.reload()"><i class="fas fa-redo"></i> Jogar Novamente</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- ELEMENTOS E ESTADO DO JOGO ---
+        const startScreen = document.getElementById('start-screen');
+        const gameScreen = document.getElementById('game-screen');
+        const nameInput = document.getElementById('player-name-input');
+        const startButton = document.getElementById('start-button');
+        const storyTextElement = document.getElementById('story-text');
+        const choicesElement = document.getElementById('choices');
+        const sceneIconElement = document.getElementById('scene-icon').querySelector('i');
+        const inventoryDisplay = document.getElementById('inventory-display');
+        // CORRIGIDO: O nome da variável não pode ter hífen. Mudei de end-gameOptions para endGameOptions.
+        const endGameOptions = document.getElementById('end-game-options');
+
+        let player = { name: '', class: '', inventory: [] };
+        let currentEnding = { title: '', icon: '', isVictory: false };
+
+        // --- LÓGICA DA TELA DE CRIAÇÃO ---
+        function checkStartConditions() {
+            startButton.disabled = !(nameInput.value.trim() !== '' && player.class !== '');
+        }
+        nameInput.addEventListener('input', checkStartConditions);
+        function selectClass(className) {
+            player.class = className;
+            document.querySelectorAll('.class-card').forEach(card => card.classList.remove('selected'));
+            document.getElementById(className).classList.add('selected');
+            checkStartConditions();
+        }
+        function startGame() {
+            player.name = nameInput.value;
+            if (player.name.trim() === '' || player.class === '') return;
+            startScreen.style.display = 'none';
+            gameScreen.style.display = 'block';
+            showScene(1);
+        }
+        
+        // --- LÓGICA DO JOGO ---
+        function updateInventory() {
+            if (player.inventory.length === 0) {
+                inventoryDisplay.innerHTML = "Vazio";
+                return;
+            }
+            inventoryDisplay.innerHTML = '';
+            player.inventory.forEach(item => {
+                const itemEl = document.createElement('span');
+                itemEl.classList.add('inventory-item');
+                itemEl.innerHTML = `<i class="${item.icon}"></i> ${item.name}`;
+                inventoryDisplay.appendChild(itemEl);
+            });
+        }
+        
+        function showScene(sceneId) {
+            const scene = storyNodes.find(node => node.id === sceneId);
+            if (!scene) return;
+
+            sceneIconElement.className = scene.icon;
+            let processedText = scene.text.replace(/{playerName}/g, `<span class="highlight">${player.name}</span>`).replace(/{playerClass}/g, player.class);
+            storyTextElement.innerHTML = processedText;
+            
+            choicesElement.innerHTML = '';
+            // CORRIGIDO: Usei o nome de variável correto aqui.
+            endGameOptions.style.display = 'none';
+            updateInventory();
+
+            if (scene.isEnding) {
+                currentEnding = { title: scene.endingTitle, icon: scene.icon, isVictory: scene.isVictory };
+                storyTextElement.innerHTML = `<p class="ending-text ${scene.isVictory ? '' : 'failure'}">${scene.endingTitle}</p>` + processedText;
+                // CORRIGIDO: E aqui também.
+                endGameOptions.style.display = 'flex';
+                return;
+            }
+
+            scene.choices.forEach(choice => {
+                if (choice.requiredClass && choice.requiredClass !== player.class) return;
+                
+                const button = document.createElement('button');
+                button.classList.add('choice-btn');
+                if (choice.requiredClass) button.classList.add(`class-choice-${choice.requiredClass}`);
+                button.innerHTML = `<i class="${choice.icon}"></i> ${choice.text}`;
+
+                if (choice.requiredItem && !player.inventory.some(item => item.id === choice.requiredItem)) {
+                    button.disabled = true;
+                    button.title = "Item necessário não encontrado no inventário.";
+                }
+
+                button.addEventListener('click', () => {
+                    if (choice.addItem && !player.inventory.some(item => item.id === choice.addItem.id)) {
+                         player.inventory.push(choice.addItem);
+                    }
+                    if (choice.removeItem) {
+                        player.inventory = player.inventory.filter(item => item.id !== choice.removeItem);
+                    }
+                    showScene(choice.nextScene);
+                });
+                choicesElement.appendChild(button);
+            });
+        }
+        
+        // --- FUNÇÕES DE FINAL DE JOGO ---
+        async function generateResultImage() {
+            const canvas = document.createElement('canvas');
+            canvas.width = 800;
+            canvas.height = 450;
+            const ctx = canvas.getContext('2d');
+
+            // Fundo
+            const gradient = ctx.createLinearGradient(0, 0, 0, 450);
+            gradient.addColorStop(0, '#1a1a2e');
+            gradient.addColorStop(1, '#16213e');
+            ctx.fillStyle = gradient;
+            ctx.fillRect(0, 0, 800, 450);
+            
+            ctx.strokeStyle = '#0f3460';
+            ctx.lineWidth = 10;
+            ctx.strokeRect(0, 0, 800, 450);
+
+            // Título do Jogo
+            ctx.font = "30px 'MedievalSharp', cursive";
+            ctx.fillStyle = '#e94560';
+            ctx.textAlign = 'center';
+            ctx.fillText("A Saga da Coroa Fragmentada", 400, 60);
+
+            // Ícone do Final (requer que a fonte Font Awesome esteja carregada no navegador)
+            await document.fonts.load("900 120px 'Font Awesome 6 Free'");
+            ctx.font = "900 120px 'Font Awesome 6 Free'";
+            ctx.fillStyle = currentEnding.isVictory ? '#ffeb3b' : '#e94560';
+            const iconCode = { 'fas fa-crown': '\uf521', 'fas fa-skull-crossbones': '\uf54c', 'fas fa-book-dead': '\uf6b7', 'fas fa-hand-holding-usd': '\uf4c0', 'fas fa-dungeon': '\uf6d9' }[currentEnding.icon] || '\uf128';
+            ctx.fillText(iconCode, 400, 190);
+
+            // Título do Final
+            ctx.font = "bold 40px 'Cinzel', serif";
+            ctx.fillStyle = currentEnding.isVictory ? '#ffeb3b' : '#dcdcdc';
+            ctx.fillText(currentEnding.title, 400, 280);
+
+            // Info do Jogador
+            ctx.font = "24px 'Cinzel', serif";
+            ctx.fillStyle = '#dcdcdc';
+            ctx.fillText(`${player.name}, o(a) ${player.class}`, 400, 330);
+            
+            // Rodapé
+            ctx.font = "16px 'Cinzel', serif";
+            ctx.fillStyle = '#aaa';
+            ctx.fillText("Uma lenda forjada por suas escolhas.", 400, 410);
+
+            // Download
+            const link = document.createElement('a');
+            link.download = 'minha_lenda_na_saga_da_coroa.png';
+            link.href = canvas.toDataURL();
+            link.click();
+        }
+
+        async function shareResult() {
+            const shareText = `Eu alcancei o final "${currentEnding.title}" em "A Saga da Coroa Fragmentada" como ${player.name}, o(a) ${player.class}!`;
+            if (navigator.share) {
+                try {
+                    await navigator.share({
+                        title: 'Minha Lenda na Saga da Coroa Fragmentada',
+                        text: shareText,
+                    });
+                } catch (err) { console.error("Erro ao compartilhar:", err); }
+            } else {
+                try {
+                    await navigator.clipboard.writeText(shareText);
+                    alert('Resultado copiado para a área de transferência!');
+                } catch (err) {
+                    alert('Não foi possível copiar o resultado.');
+                }
+            }
+        }
+        
+        // --- A HISTÓRIA EXPANDIDA ---
+        const storyNodes = [
+            // --- ATO I: O FRAGMENTO DO VALOR ---
+            { id: 1, icon: "fas fa-map-signs", text: `<p>A jornada de {playerName}, o(a) {playerClass}, começa na Taverna do Javali Risonho. Um velho misterioso te entrega um mapa, apontando para as Montanhas da Perdição. "A Coroa Fragmentada do Rei Louco está lá", ele sussurra. "Reúna os três fragmentos e o reino será salvo."</p><p>Você sai da taverna e vê dois caminhos: a Estrada Real, bem patrulhada, e a Trilha Sombria, um atalho perigoso pela floresta.</p>`, choices: [{ text: "Seguir pela Estrada Real.", icon: "fas fa-shield-halved", nextScene: 2 },{ text: "Arriscar a Trilha Sombria.", icon: "fas fa-tree", nextScene: 3 }] },
+            { id: 2, icon: "fas fa-person-military-pointing", text: `<p>A Estrada Real é segura. Logo, você encontra uma ponte guardada por um Capitão da Guarda. "Ninguém passa sem pagar o pedágio de 10 moedas de ouro", ele diz com arrogância. Você não tem dinheiro.</p>`, choices: [{ text: "Tentar persuadi-lo com lábia.", icon: "fas fa-comments", nextScene: 4 },{ text: "[GUERREIRO] Intimidá-lo com sua força.", icon: "fas fa-hand-fist", requiredClass: "guerreiro", nextScene: 5 },{ text: "[MAGO] Usar um feitiço de ilusão para criar uma distração.", icon: "fas fa-wand-sparkles", requiredClass: "mago", nextScene: 6 },{ text: "[LADINO] Procurar um jeito de passar sem ser visto.", icon: "fas fa-user-secret", requiredClass: "ladino", nextScene: 7 }] },
+            { id: 3, icon: "fas fa-spider", text: `<p>A Trilha Sombria é escura e cheia de teias de aranha. Você ouve um som de rosnado e se depara com uma fera faminta bloqueando o caminho. Ela parece pronta para atacar!</p>`, choices: [{ text: "Atacar a fera de frente!", icon: "fas fa-khanda", nextScene: 200 },{ text: "Tentar acalmá-la com um pedaço de pão do seu bolso.", icon: "fas fa-bread-slice", nextScene: 9 }] },
+            { id: 4, icon: "fas fa-times-circle", text: `<p>Sua lábia não funciona. O capitão ri e te manda embora. "Volte quando tiver o ouro, falastrão!". Você é forçado a voltar e pegar a Trilha Sombria.</p>`, choices: [{ text: "Seguir para a Trilha Sombria.", icon: "fas fa-arrow-right", nextScene: 3 }] },
+            { id: 5, icon: "fas fa-check-circle", text: `<p>Você flexiona os músculos e olha para o capitão com fúria. Vendo sua constituição de {playerClass}, ele engole em seco. "Hã... para um herói como você, a passagem é livre!". Você cruza a ponte, triunfante.</p>`, choices: [{ text: "Continuar a jornada.", icon: "fas fa-shoe-prints", nextScene: 10 }] },
+            { id: 6, icon: "fas fa-check-circle", text: `<p>Você sussurra um encantamento e uma imagem brilhante de um dragão aparece no céu. Enquanto os guardas olham, boquiabertos, você passa pela ponte sem ser notado. A magia é útil.</p>`, choices: [{ text: "Continuar a jornada.", icon: "fas fa-shoe-prints", nextScene: 10 }] },
+            { id: 7, icon: "fas fa-check-circle", text: `<p>Com a agilidade de um {playerClass}, você escala a lateral da ponte, movendo-se pelas sombras como um fantasma. Os guardas nem percebem sua passagem. Você está do outro lado.</p>`, choices: [{ text: "Continuar a jornada.", icon: "fas fa-shoe-prints", nextScene: 10 }] },
+            { id: 9, icon: "fas fa-dog", text: `<p>A fera, que na verdade era apenas um grande lobo faminto, aceita o pão. Ele abana o rabo e, em gratidão, te mostra uma passagem secreta. Você encontra um atalho e um baú, que contém uma <span class="highlight">Poção de Cura</span>!</p>`, choices: [{ text: "Pegar a poção e seguir em frente.", icon: "fas fa-prescription-bottle", addItem: { id: 'pocao', name: 'Poção de Cura', icon: 'fas fa-prescription-bottle' }, nextScene: 10 }] },
+            { id: 10, icon: "fas fa-mountain", text: `<p>Após sua primeira provação, você finalmente chega ao pé das Montanhas da Perdição. Uma enorme fenda bloqueia o caminho. Do outro lado, a entrada de uma caverna antiga - o provável local do primeiro fragmento da coroa.</p>`, choices: [{ text: "Procurar uma ponte natural.", icon: "fas fa-map", nextScene: 11 },{ text: "Tentar escalar a perigosa parede da fenda.", icon: "fas fa-hand-rock", nextScene: 202 }] },
+            { id: 11, icon: "fas fa-bridge-water", text: `<p>Você encontra uma ponte de cordas, mas ela está danificada. Parece arriscado, mas é a única forma de atravessar... por enquanto.</p>`, choices: [{ text: "Atravessar com cuidado.", icon: "fas fa-shoe-prints", nextScene: 13 }] },
+            { id: 13, icon: "fas fa-gem", text: `<p>Você chega à Caverna dos Ecos. No centro de uma câmara, o <span class="highlight">Fragmento do Valor</span> flutua sobre um pedestal. Mas ao se aproximar, um Golem de Pedra desperta para protegê-lo!</p>`, choices: [{ text: "Atacar o Golem com força total!", icon: "fas fa-khanda", nextScene: 200 },{ text: "[MAGO] Encontrar o ponto fraco rúnico do Golem.", icon: "fas fa-search", requiredClass: "mago", nextScene: 14 },{ text: "[LADINO] Escalar o Golem e arrancar sua gema de poder.", icon: "fas fa-arrow-up-from-ground-water", requiredClass: "ladino", nextScene: 14 },{ text: "[GUERREIRO] Usar o escudo para defender e atacar no momento certo.", icon: "fas fa-shield-halved", requiredClass: "guerreiro", nextScene: 14 }] },
+            { id: 14, icon: "fas fa-puzzle-piece", text: `<p>Com a perícia de um(a) {playerClass}, você explora a fraqueza do Golem e o derrota! A criatura de pedra desmorona, revelando o <span class="highlight">Fragmento do Valor</span>. Ao pegá-lo, o mapa em seu bolso brilha, mostrando um novo local: o Pântano das Ilusões.</p>`, choices: [{ text: "Pegar o fragmento e seguir para o pântano.", icon: "fas fa-crown", addItem: { id: 'frag1', name: 'Fragmento do Valor', icon: 'fas fa-gem' }, nextScene: 15 }] },
+            // --- ATO II: O FRAGMENTO DA SABEDORIA ---
+            { id: 15, icon: "fas fa-water", text: `<p>O Pântano das Ilusões é um lugar confuso. Névoas dançam e criam imagens falsas. Você precisa encontrar a Torre da Sibila, onde o <span class="highlight">Fragmento da Sabedoria</span> está guardado. Uma trilha se divide em três, cada uma com um som diferente.</p>`, choices: [{ text: "Seguir o som de risadas infantis.", icon: "fas fa-child", nextScene: 16 },{ text: "Seguir o som de um choro melancólico.", icon: "fas fa-sad-tear", nextScene: 17 },{ text: "Seguir o silêncio absoluto.", icon: "fas fa-volume-mute", nextScene: 18 }] },
+            { id: 16, icon: "fas fa-ghost", text: `<p>As risadas te levam a um beco sem saída, onde espíritos zombeteiros roubam um de seus itens antes de desaparecerem na névoa. Você perde tempo e um recurso valioso.</p>`, choices: [{ text: "Voltar e tentar outro caminho.", icon: "fas fa-undo", nextScene: 15 }] },
+            { id: 17, icon: "fas fa-book-open-reader", text: `<p>O choro te leva a um espírito amigável, que te agradece por ouvir sua dor. Como recompensa, ele te ensina o caminho verdadeiro para a torre, evitando todas as armadilhas.</p>`, choices: [{ text: "Agradecer e ir para a torre.", icon: "fas fa-tower-observation", nextScene: 19 }] },
+            { id: 18, icon: "fas fa-question-circle", text: `<p>O caminho silencioso é o mais perigoso, mas te leva a um enigma gravado em uma pedra: "Eu não tenho voz, mas conto histórias. Não tenho corpo, mas viajo o mundo. O que sou eu?"</p>`, choices: [{ text: "Responder: 'Um Livro'.", icon: "fas fa-book", nextScene: 19 },{ text: "Responder: 'O Vento'.", icon: "fas fa-wind", nextScene: 200 },{ text: "[MAGO] Usar magia para decifrar a intenção do enigma.", icon: "fas fa-magic", requiredClass: "mago", nextScene: 19 }] },
+            { id: 19, icon: "fas fa-brain", text: `<p>Você chega à Torre da Sibila. Ela te oferece o <span class="highlight">Fragmento da Sabedoria</span>, mas com uma condição: você deve deixar algo de valor para trás em troca do conhecimento. "Um sacrifício pela sabedoria", ela diz.</p>`, choices: [{ text: "Deixar o Fragmento do Valor.", icon: "fas fa-gem", nextScene: 201 },{ text: "Oferecer uma memória feliz como sacrifício.", icon: "fas fa-heart-broken", nextScene: 20 },{ text: "[LADINO] Tentar roubar o fragmento enquanto ela está distraída.", icon: "fas fa-hand-sparkles", requiredClass: "ladino", nextScene: 21 }] },
+            { id: 20, icon: "fas fa-crown", text: `<p>A Sibila aceita sua memória. Você sente um vazio, mas segura o Fragmento da Sabedoria. O mapa agora aponta para o último local: as Ruínas dos Picos Flutuantes.</p>`, addItem: { id: 'frag2', name: 'Fragmento da Sabedoria', icon: 'fas fa-brain' }, choices: [{ text: "Partir para as ruínas.", icon: "fas fa-mountain-sun", nextScene: 22 }] },
+            { id: 21, icon: "fas fa-crown", text: `<p>Sua agilidade é impressionante! Você pega o fragmento e sai da torre antes que a Sibila perceba. É um ato desonroso, mas eficaz. O mapa aponta para as Ruínas dos Picos Flutuantes.</p>`, addItem: { id: 'frag2', name: 'Fragmento da Sabedoria', icon: 'fas fa-brain' }, choices: [{ text: "Fugir para as ruínas.", icon: "fas fa-mountain-sun", nextScene: 22 }] },
+            // --- ATO III: O FRAGMENTO DA AGILIDADE E O FINAL ---
+            { id: 22, icon: "fas fa-feather-alt", text: `<p>As Ruínas dos Picos Flutuantes são um labirinto de pedras que flutuam no céu. O vento é forte e um passo em falso é fatal. O <span class="highlight">Fragmento da Agilidade</span> está no pico mais alto.</p>`, choices: [{ text: "Saltar entre as plataformas com cuidado.", icon: "fas fa-shoe-prints", nextScene: 23 },{ text: "Esperar por uma rajada de vento para te empurrar.", icon: "fas fa-wind", nextScene: 202 }] },
+            { id: 23, icon: "fas fa-person-praying", text: `<p>Com paciência e precisão, você atravessa as plataformas. No pico, um grifo ancião guarda o fragmento. "Prove sua dignidade", ele grasna. "Derrote meu campeão ou me supere em astúcia."</p>`, choices: [{ text: "Desafiar o campeão para um combate.", icon: "fas fa-khanda", nextScene: 24 },{ text: "Propor um desafio de enigmas ao grifo.", icon: "fas fa-comments", nextScene: 25 }] },
+            { id: 24, icon: "fas fa-trophy", text: `<p>Sua habilidade em combate é notável. Você derrota o campeão do grifo em uma luta justa. Impressionado, o grifo te entrega o <span class="highlight">Fragmento da Agilidade</span>. Agora, com os três fragmentos, você pode reforjar a coroa!</p>`, addItem: { id: 'frag3', name: 'Fragmento da Agilidade', icon: 'fas fa-feather-alt' }, choices: [{ text: "Ir para a Forja Real!", icon: "fas fa-hammer", nextScene: 26 }] },
+            { id: 25, icon: "fas fa-trophy", text: `<p>Seus enigmas são inteligentes, e você resolve os do grifo com facilidade. "Sua mente é tão afiada quanto sua lâmina", ele admite, entregando o <span class="highlight">Fragmento da Agilidade</span>. Com os três fragmentos, a coroa pode ser reforjada!</p>`, addItem: { id: 'frag3', name: 'Fragmento da Agilidade', icon: 'fas fa-feather-alt' }, choices: [{ text: "Ir para a Forja Real!", icon: "fas fa-hammer", nextScene: 26 }] },
+            { id: 26, icon: "fas fa-crown", text: `<p>Na Forja Real, você une os três fragmentos. A Coroa está inteira novamente, brilhando com um poder imenso. Ao colocá-la, você sente a energia do reino fluindo por você. Agora, a decisão final: o que fazer com este poder?</p>`, choices: [{ text: "Usar o poder para curar a terra e reinar com justiça.", icon: "fas fa-leaf", nextScene: 100 },{ text: "Usar o poder para se tornar um tirano imortal.", icon: "fas fa-skull", nextScene: 101 },{ text: "Destruir a coroa, livrando o mundo de seu poder.", icon: "fas fa-fire", nextScene: 102 }] },
+            // --- FINAIS ---
+            { id: 100, isEnding: true, isVictory: true, endingTitle: "O(A) Monarca Sábio(a)", icon: "fas fa-crown", text: `<p>Você canaliza o poder da coroa para a terra. Os rios correm limpos, as colheitas florescem e a paz retorna. Seu reinado como {playerName} é lembrado como uma era de ouro. Você salvou a todos. Parabéns!</p>`},
+            { id: 101, isEnding: true, isVictory: false, endingTitle: "O(A) Tirano(a) Imortal", icon: "fas fa-skull-crossbones", text: `<p>O poder corrompe você. Você usa a coroa para esmagar seus inimigos e governar com mão de ferro. O reino está "salvo", mas vive sob a sombra de um novo mal: você. Infelizmente, este não é o final que os heróis buscam.</p>`},
+            { id: 102, isEnding: true, isVictory: true, endingTitle: "O(A) Libertador(a)", icon: "fas fa-book-dead", text: `<p>Você percebe que tal poder é perigoso demais para qualquer um. Com um último esforço, você destrói a coroa. O reino agora está livre para forjar seu próprio destino, sem a influência de artefatos mágicos. Você se torna uma lenda anônima. Parabéns!</p>`},
+            { id: 200, isEnding: true, isVictory: false, endingTitle: "Fim da Linha", icon: "fas fa-dungeon", text: `<p>Um erro de cálculo, uma resposta errada, uma batalha perdida... A jornada de um herói é frágil. Infelizmente, a sua termina aqui, {playerName}. O reino terá que esperar por outro salvador. Tente novamente!</p>`},
+            { id: 201, isEnding: true, isVictory: false, endingTitle: "Poder Incompleto", icon: "fas fa-hand-holding-usd", text: `<p>Você chegou ao final, mas sem todos os fragmentos. A coroa que você forja é instável. Ao colocá-la, ela explode em uma onda de energia caótica, destruindo você e a esperança do reino. Infelizmente, a ambição superou a sabedoria.</p>`},
+            { id: 202, isEnding: true, isVictory: false, endingTitle: "Levado(a) pelo Vento", icon: "fas fa-dungeon", text: `<p>A aposta no vento não valeu a pena. Uma rajada mais forte que o esperado te desequilibra e você cai dos Picos Flutuantes para o esquecimento. Infelizmente, a pressa foi sua ruína. Tente novamente!</p>`}
+        ];
+        
+        // Inicializa o jogo
+        checkStartConditions(); // Chama para garantir que o botão comece desabilitado
+    </script>
+</body>
+</html>
